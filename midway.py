@@ -23,7 +23,7 @@ import settings
 from settings import DATA
 from tracker import Board, Tracker, WAVES, project
 
-VERSION = "0.9.0"
+VERSION = "0.9.1"
 HERE = Path(__file__).resolve().parent
 CALIBRATION = DATA / "corners.json"
 STARTED = time.time()

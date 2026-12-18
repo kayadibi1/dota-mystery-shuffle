@@ -12,9 +12,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
 
@@ -51,7 +51,7 @@ jobs:
           Midway-${{ github.ref_name }}-windows.zip Midway-${{ github.ref_name }}-windows.zip.sha256
           --title "Midway ${{ github.ref_name }}" --notes-file CHANGELOG.md
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Midway-windows
           path: Midway-*.zip*

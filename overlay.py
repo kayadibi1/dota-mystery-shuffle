@@ -33,11 +33,14 @@ def font(size):
 
 
 def badge(label, side, sprites):
-    """Opaque square picture of the prize. Coins also show their amount."""
+    """Opaque square picture of the prize. Coins also show their amount.
+    Never more than 1.4x the picture's own size, so it stays sharp on large screens."""
+    sprite = sprites.get(label)
+    if sprite is not None:
+        side = min(side, sprite.width*1.4)
     side = max(16, int(side))
     image = Image.new("RGB", (side, side), (16, 22, 30))
     draw = ImageDraw.Draw(image)
-    sprite = sprites.get(label)
     if sprite is not None:
         image.paste(sprite.resize((side-2, side-2), Image.Resampling.LANCZOS), (1, 1))
     else:

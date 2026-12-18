@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+
+- Sharper prize pictures on large screens: a picture is never drawn bigger than 1.4x its own
+  size, so it is no longer blown up past its source on 1440p and 4K.
+
 ## 0.9.0 (first public version)
 
 - Tracks the seven shuffle waves of Mystery Shuffle and labels all 24 boxes (Life, Tome, 500, 150).
