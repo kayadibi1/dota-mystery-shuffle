@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+*.npz
+*.avi
+*.mp4
+*.mkv
+tracker.log
+corners.json
+bug-report-*.zip
