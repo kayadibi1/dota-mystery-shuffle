@@ -524,7 +524,32 @@ class App:
         self.root.destroy()
 
 
+def selftest():
+    """Check a build without opening windows: run the demo shuffle, load the pictures and the
+    capture libraries. Exit code 0 means everything the app needs is present and working."""
+    from patterns import screen, sequence
+    frame, floor, _ = screen()
+    tracker = Tracker(Board(frame).rectify(frame))
+    for at, image, expected, _ in sequence(floor):
+        tracker.update(image, at)
+    root = tk.Tk()          # the window toolkit and its files, never shown
+    root.withdraw()
+    ImageTk.PhotoImage(overlay.badge("Life", 64, overlay.load_sprites()), master=root)
+    root.destroy()
+    import mss  # noqa: F401  (fallback capture)
+    try:
+        import dxcam  # noqa: F401
+    except ImportError:
+        return False
+    except Exception:
+        pass        # present, but no usable display here, e.g. on a build server
+    return (tracker.done and np.array_equal(expected, tracker.order)
+            and len(overlay.load_sprites()) == 4 and settings.hotkeys(settings.DEFAULTS))
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(0 if selftest() else 1)
     DATA.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(filename=DATA / "tracker.log", filemode="w", encoding="utf-8",
                         format="%(asctime)s %(message)s", level=logging.INFO)

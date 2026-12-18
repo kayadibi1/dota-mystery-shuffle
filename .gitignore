@@ -10,3 +10,4 @@ dist/
 tracker.log
 corners.json
 bug-report-*.zip
+.venv-build/

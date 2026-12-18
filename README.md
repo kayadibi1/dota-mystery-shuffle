@@ -5,7 +5,10 @@ A small Windows app for the **Mystery Shuffle** round of Dota 2's Midway of Madn
 all seven shuffle waves, and then puts a picture of each prize on its box, so you can see
 where everything is and ping it for your team.
 
-<!-- Add a screenshot or short clip here: docs/demo.gif -->
+![Reveal, then every box labelled with its prize after the shuffle](docs/demo.jpg)
+
+*A recorded round at 3840x2160. Right: the frame just after the shuffle, with the pictures
+drawn where the app placed them during that live round, using the app's own drawing code.*
 
 ## What it does and does not do
 
