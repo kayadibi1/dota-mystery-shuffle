@@ -33,8 +33,9 @@ This app does not do that, but Valve decides what it allows, and that can change
 
 - Windows 10 (version 2004 or later) or Windows 11
 - Dota 2 in **Borderless Window** mode (Settings > Video), on your **main** monitor
-- A **16:9** resolution such as 1920x1080, 2560x1440 or 3840x2160. Other shapes need the
-  corners marked by hand and are untested.
+- A **16:9** or **16:10** resolution such as 1920x1080, 2560x1440, 3840x2160 or 1920x1200.
+  Other shapes need the corners marked by hand and are untested.
+- Normal or low graphics settings both work.
 
 ## Install
 
@@ -95,9 +96,12 @@ own drawings. Set `"pictures_in_recordings": true` if you want them in a recordi
 
 Measured against hand-checked rounds:
 
-- **YouTube footage, 24 rounds:** 562 of 576 prizes right (97.6%), boxes followed to the right
-  spot 574 of 576 times, and the Life found in all 24 rounds. Some of these rounds were used
-  while building the app, so treat these numbers as a best case.
+- **YouTube footage, 32 rounds at 16:9 on normal graphics settings:** 746 of 768 prizes right
+  (97.1%), boxes followed to the right spot 764 of 768 times, and the Life found in all 32 rounds.
+- **YouTube footage, 4 rounds at 16:10 on low graphics settings (one channel):** 89 of 96 prizes
+  right (92.7%), boxes followed 94 of 96 times, and the Life found in all 4. Versions before 0.9.2
+  could not track these rounds at all.
+- Some of these rounds were used while building the app, so treat these numbers as a best case.
 - **Live play at 3840x2160, one recorded round so far:** all 24 prizes read correctly. The 12
   boxes still closed at the end held what the app said, and the gold from the 12 opened boxes
   matched its prediction.
@@ -110,7 +114,8 @@ tracking is uncertain get an amber border on the panel.
 
 - The camera must stay still from the reveal until the end of the shuffle.
 - Only the main monitor is read. Exclusive fullscreen hides the pictures.
-- 16:10 and ultrawide screens are untested and may not work.
+- Ultrawide (21:9) and 4:3 screens are untested. 16:10 is tested on one player's recorded rounds
+  (low graphics settings) and on 16:9 footage reshaped to 16:10 (normal settings).
 - Below about 20 captured frames per second the result is marked uncertain.
 
 ## Problems

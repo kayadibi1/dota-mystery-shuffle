@@ -23,7 +23,7 @@ import settings
 from settings import DATA
 from tracker import Board, Tracker, WAVES, project
 
-VERSION = "0.9.1"
+VERSION = "0.9.2"
 HERE = Path(__file__).resolve().parent
 CALIBRATION = DATA / "corners.json"
 STARTED = time.time()
@@ -111,7 +111,19 @@ def capture(events, stop, learn, corners, save, screen=Screen, watch=False):
         with screen() as device:
             frame = cv2.cvtColor(device.initial, cv2.COLOR_BGRA2BGR)
             log.info("Capture %s %dx%d", device.source, frame.shape[1], frame.shape[0])
-            board = Board(frame, corners)
+            # One frame can hide too many coins behind heroes or the banner.
+            # Try fresh frames for about a second before giving up.
+            for attempt in range(6):
+                try:
+                    board = Board(frame, corners)
+                    break
+                except ValueError as exc:
+                    if attempt == 5:
+                        raise
+                    log.info("Grid attempt %d: %s", attempt+1, exc)
+                if stop.wait(.15):
+                    return
+                frame = cv2.cvtColor(device.grab(), cv2.COLOR_BGRA2BGR)
             log.info("Corners %s", board.corners.round().astype(int).tolist())
             del device.initial
             reveal = board.rectify(frame)
@@ -337,9 +349,9 @@ class App:
         self.label("Mystery Shuffle", size=23, bold=True)
         self.label("Saved grid" if self.corners is not None else "Automatic grid", MUTED)
         width, height = self.size()
-        if self.corners is None and abs(width/height - 16/9) > .02:
-            self.label(f"This {width}×{height} screen is not 16:9. Automatic grid finding is built "
-                       f"for 16:9. If {self.keys[8]} fails, mark the corners with {self.keys[6]}.",
+        if self.corners is None and min(abs(width/height - 16/9), abs(width/height - 16/10)) > .02:
+            self.label(f"This {width}×{height} screen is not 16:9 or 16:10. Automatic grid finding is "
+                       f"tested on those. If {self.keys[8]} fails, mark the corners with {self.keys[6]}.",
                        GOLD, wraplength=self.px(275))
         for message in (self.notice, error):
             if message:

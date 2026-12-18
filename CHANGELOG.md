@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.2
+
+- Works on low graphics settings and on 16:10 screens. Low settings draw the boxes with pale lids
+  and the coins with smaller highlights; both are now recognised. On four recorded 16:10 rounds
+  that 0.9.1 could not track at all, 89 of 96 prizes are now right. Results on normal settings
+  are unchanged on all 32 other test rounds.
+- The grid no longer slips a row down while the REMEMBER banner hides the top row.
+- F8 tries fresh frames for about a second before reporting that it cannot find the grid.
+- The "not 16:9" warning no longer shows on 16:10 screens.
+
 ## 0.9.1
 
 - Sharper prize pictures on large screens: a picture is never drawn bigger than 1.4x its own

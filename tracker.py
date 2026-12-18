@@ -106,10 +106,22 @@ def find_grid(frame):
     # A gold-coloured floor or HUD can satisfy the centroid test everywhere.
     # Verify that fitted centers stand out from the gaps between rewards.
     mids = GRID[GRID[:, 0] < COLS-1] + [.5, 0]
-    def response(points):
-        x, y = project(points, mat).round().astype(int).T
-        return heat[y.clip(0, H-1), x.clip(0, W-1)]
-    if response(GRID).mean() - response(mids).mean() < .12:
+    def response(points, fit, image=heat):
+        x, y = project(points, fit).round().astype(int).T
+        return image[y.clip(0, H-1), x.clip(0, W-1)]
+    # The REMEMBER banner can hide the whole top row, and then a lattice one row
+    # too low fits the visible rows as well. Count a top row under the banner
+    # as full, and move up a row when that finds as many items or more. The
+    # banner spans the row; scattered purple effects cover less than half.
+    banner = cv2.blur(cv2.inRange(hsv, (118, 90, 35), (140, 175, 95)), (9, 9))/255
+    band = np.float32([(x, 0) for x in np.linspace(-.25, COLS-.75, 23)])
+    def support(fit):
+        hidden = (response(band, fit, banner) > .1).mean() > .5
+        return (response(GRID, fit) > .3).sum() + COLS*hidden
+    up = mat @ np.float64([[1, 0, 0], [0, 1, -1], [0, 0, 1]])
+    if support(up) >= support(mat):
+        mat = up
+    if response(GRID, mat).mean() - response(mids, mat).mean() < .12:
         raise ValueError("No distinct coin grid. Start during the reveal or mark the corners.")
     return validate(project(GRID[CORNERS], mat)*[w/W, h/H], frame.shape)
 
@@ -163,11 +175,17 @@ class Reading:
     scores: np.ndarray
 
 
-def lid_peaks(image):
-    # The broad brass lid stays visible as the narrower red panels rotate.
+# Normal graphics settings draw brass lids; low settings draw pale mauve lids and
+# coins with smaller highlights, so coins are counted from a lower brightness.
+LIDS = {"brass": ((4, 32, 87), (28, 151, 255)), "pale": ((125, 15, 50), (179, 110, 170))}
+COIN_BRIGHTNESS = {"brass": 194, "pale": 150}
+
+
+def lid_peaks(image, look="brass"):
+    # The broad lid stays visible as the narrower red panels rotate.
     hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-    brass = cv2.inRange(hsv, (4, 32, 87), (28, 151, 255))
-    heat = cv2.GaussianBlur(brass, (19, 19), 4)
+    lid = cv2.inRange(hsv, *LIDS[look])
+    heat = cv2.GaussianBlur(lid, (19, 19), 4)
     maxima = cv2.dilate(heat, np.ones((15, 15), np.uint8))
     y, x = np.where((heat == maxima) & (heat > 85))
     return np.float32([x, y]).T, heat[y, x]
@@ -295,9 +313,9 @@ def resolve(readings):
     return move, risky
 
 
-def reward_evidence(image):
+def reward_evidence(image, look="brass"):
     hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-    gold = cv2.inRange(hsv, (10,85,194), (35,255,255))
+    gold = cv2.inRange(hsv, (10,85,COIN_BRIGHTNESS[look]), (35,255,255))
     red = cv2.inRange(hsv, (0,141,131), (6,255,255)) | cv2.inRange(hsv, (172,141,131), (180,255,255))
     blue = cv2.inRange(hsv, (99,136,79), (129,255,255))
     x, y = SLOTS.astype(int).T
@@ -314,9 +332,9 @@ def banner_cover(image):
     return (cv2.inRange(hsv, (118,90,35), (140,175,95)) > 0).mean()
 
 
-def read_rewards(samples):
+def read_rewards(samples, look="brass"):
     """Choose a clear view per cell and label only supported visual estimates."""
-    evidence = np.stack([reward_evidence(img) for img in samples])
+    evidence = np.stack([reward_evidence(img, look) for img in samples])
     gold, red, blue, clutter = evidence.transpose(2,0,1)
     # The REMEMBER banner covers only the top row, for about the first half of
     # the reveal, and dims or hides its rewards. Read that row from the frames
@@ -363,6 +381,7 @@ class Tracker:
         self.lid_transform = None
         self.lid_candidate = None
         self.lid_since = None
+        self.look = "brass"
         self.order = np.arange(N)
         self.uncertain = np.zeros(N, bool)
         self.waves = 0
@@ -380,19 +399,24 @@ class Tracker:
         return self.lid_transform is not None or self.template is not None
 
     def locate_lids(self, image, time, force):
-        centers = lid_grid(*lid_peaks(image))
+        for look in LIDS:
+            centers = lid_grid(*lid_peaks(image, look))
+            if centers is not None:
+                break
         if centers is None:
             self.lid_candidate = None
             return False
-        if self.lid_candidate is None or np.max(abs(centers-self.lid_candidate)) > 4:
+        if (self.lid_candidate is None or look != self.look or
+                np.max(abs(centers-self.lid_candidate)) > 4):
             self.lid_candidate = centers
             self.lid_since = time
+            self.look = look
         if force or time-self.lid_since >= .1:
             self.lid_transform = cv2.findHomography(centers, GRID)[0]
             # Ignore the one-second spawn effect directly before lid lock.
             samples = [img for at, img in self.reveals if at < time-1.]
             if len(samples) >= 4:
-                self.labels, self.pictures = read_rewards(samples)
+                self.labels, self.pictures = read_rewards(samples, self.look)
             self.last_home = Reading(time, GRID.copy(), np.ones(N))
             self.samples.clear()
             self.still_since = None
@@ -433,7 +457,7 @@ class Tracker:
             self.learn(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), time, force)
             return
         if self.lid_transform is not None:
-            raw, strengths = lid_peaks(image)
+            raw, strengths = lid_peaks(image, self.look)
             points = project(raw, self.lid_transform) if len(raw) else raw
         else:
             gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
